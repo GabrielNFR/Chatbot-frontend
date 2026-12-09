@@ -252,6 +252,16 @@ outro host; nesse caso a origem exata (`esquema://host:porta`) precisa estar lib
 - Fluxo sem identificação suportado por `requerIdentificacao=false`
 - Auditoria axe (WCAG 2 A/AA) sem violações na tela
 
+### US 02 — Resolução de Dúvidas via Base de Diretrizes Oficial
+
+- A pergunta digitada no chat é enviada por `enviarMensagem()`; o backend grava a resposta da Lia
+  (fundamentada nos documentos oficiais, com `Fonte: ...`) no histórico da conversa
+- Após o envio, `Home.tsx` relê a página mais recente com `listarMensagens()` e acrescenta só as
+  mensagens novas, preservando as antigas já carregadas
+- Indicador “Lia está consultando as diretrizes oficiais…” (`role="status"`) enquanto a resposta
+  não chega
+- No modo mock, a resposta da assistente é simulada para manter o fluxo coerente
+
 ### US 06 — Abertura de Solicitação
 
 - Tela da US 06 com a assistente, sugestões de resposta e card de resumo da solicitação

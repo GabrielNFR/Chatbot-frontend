@@ -22,10 +22,26 @@ export async function listarMensagens(
   )
 }
 
+/**
+ * `POST /api/conversas/{id}/mensagens` — devolve a mensagem da cliente.
+ *
+ * US 02: com a conversa `ATIVA`, o backend grava em seguida a resposta da
+ * assistente (`CHATBOT`), fundamentada na base de diretrizes oficiais. Ela não
+ * vem neste retorno; a tela a obtém relendo o histórico com `listarMensagens`.
+ */
 export async function enviarMensagem(conversaId: number, conteudo: string): Promise<Mensagem> {
   if (USAR_MOCK) {
     await atraso(300)
-    return { id: Date.now(), remetente: 'CLIENTE', conteudo, enviadaEm: agoraLocal() }
+    const id = Math.max(0, ...mensagensMock.map((mensagem) => mensagem.id)) + 1
+    const nova: Mensagem = { id, remetente: 'CLIENTE', conteudo, enviadaEm: agoraLocal() }
+    mensagensMock.push(nova, {
+      id: id + 1,
+      remetente: 'CHATBOT',
+      conteudo:
+        'Modo demonstração: com a API real, eu respondo com base nas diretrizes oficiais da organização e indico a fonte.',
+      enviadaEm: agoraLocal(),
+    })
+    return nova
   }
   return http.post<Mensagem>(`/api/conversas/${conversaId}/mensagens`, { conteudo })
 }
