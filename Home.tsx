@@ -143,6 +143,7 @@ export default function Home({ cliente }: { cliente?: ClienteIdentificado | null
       setMensagens((atual) => [...atual, nova])
       setTotalPaginasMensagens((total) => Math.max(total, Math.ceil((mensagens.length + 1) / 50)))
       setMessage('')
+      await sincronizarRespostas(conversaId)
     } catch (erro) {
     if (erro instanceof ErroHttp && erro.status === 409) {
       try {
@@ -176,6 +177,24 @@ export default function Home({ cliente }: { cliente?: ClienteIdentificado | null
   } finally {
     setEnviandoMensagem(false)
   }
+  }
+
+  /**
+   * US 02: a resposta da assistente é gravada pelo backend junto com o envio.
+   * Relê a página mais recente e acrescenta só o que ainda não está na tela,
+   * preservando as mensagens antigas já carregadas.
+   */
+  async function sincronizarRespostas(id: number) {
+    try {
+      const pagina = await listarMensagens(id)
+      setMensagens((atual) => {
+        const ids = new Set(atual.map((mensagem) => mensagem.id))
+        return [...atual, ...pagina.conteudo.filter((mensagem) => !ids.has(mensagem.id))]
+      })
+      setTotalPaginasMensagens(pagina.totalPaginas)
+    } catch {
+      // A mensagem já foi enviada; a resposta aparece na próxima leitura do histórico.
+    }
   }
 
   async function handleRegistrar() {
@@ -313,6 +332,7 @@ export default function Home({ cliente }: { cliente?: ClienteIdentificado | null
                 {estado === 'erro' && <div className="flex gap-3"><div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-[#fdecec] text-[#b42318]"><TriangleAlert className="size-4" /></div><div className="max-w-[75%] rounded-2xl rounded-tl-sm bg-[#fef3f2] px-4 py-3 text-sm leading-6 text-[#912018]"><p className="font-semibold">Não foi possível carregar a conversa.</p><p>Verifique sua conexão e tente novamente.</p><Button variant="outline" size="sm" className="mt-3 border-[#f2c6c2] bg-white text-[#912018]" onClick={() => void carregar()}>Tentar novamente</Button></div></div>}
                 {estado === 'pronto' && mensagens.length === 0 && <p className="text-center text-sm text-[#5f6b80]">{conversaId === null ? 'Nenhuma conversa encontrada.' : 'Nenhuma mensagem ainda. Envie a primeira para começar.'}</p>}
                 {transcript.map((item, index) => <div key={index} className={`flex gap-3 ${item.role === 'user' ? 'flex-row-reverse' : ''}`}><div className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full ${item.role === 'user' ? 'bg-[#f0f2f6] text-[#5b6578]' : 'bg-[#e9edff] text-[#314692]'}`}>{item.role === 'user' ? <UserRound className="size-3.5" /> : <Bot className="size-4" />}</div><div className={`max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-6 ${item.role === 'user' ? 'rounded-tr-sm bg-[#253a83] text-white' : 'rounded-tl-sm bg-[#f3f5f8] text-[#3e4a62]'}`}>{item.text.split('\n').map((line, i) => <span key={i}>{line}{i < item.text.split('\n').length - 1 && <br />}</span>)}</div></div>)}
+                {estado === 'pronto' && enviandoMensagem && conversaAtual?.status === 'ATIVA' && <div role="status" className="flex gap-3"><div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-[#e9edff] text-[#314692]"><Bot className="size-4" /></div><div className="flex items-center gap-2 rounded-2xl rounded-tl-sm bg-[#f3f5f8] px-4 py-3 text-sm text-[#3e4a62]"><LoaderCircle className="size-4 animate-spin" /> Lia está consultando as diretrizes oficiais…</div></div>}
                 {estado === 'pronto' && conversaAtual?.status === 'ATIVA' && <div className="flex gap-3"><div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-[#e9edff] text-[#314692]"><Bot className="size-4" /></div><div className="max-w-[75%] rounded-2xl rounded-tl-sm bg-[#f3f5f8] px-4 py-3 text-sm text-[#3e4a62]"><p className="mb-3">Selecione uma opção:</p><div className="flex flex-wrap gap-2">{opcoesSistema.map((opcao) => <Button key={opcao} variant="outline" size="sm" className="border-[#cdd4e2] bg-white text-[#34405b]" onClick={() => setMessage(opcao)}>{opcao}</Button>)}</div></div></div>}
                 {estado === 'pronto' && conversaAtual?.status === 'ATIVA' && <div className="rounded-xl border border-[#dbe0e8] bg-white p-4">{!mostrarTransferencia ? <Button variant="outline" onClick={() => { setMostrarTransferencia(true); setEstadoTransferencia('ocioso') }}>Solicitar atendimento humano</Button> : <div className="flex flex-col gap-3"><p className="text-sm font-semibold text-[#34405b]">Transferir para atendimento humano</p><Textarea value={motivoTransferencia} onChange={(e) => setMotivoTransferencia(e.target.value)} maxLength={500} placeholder="Descreva o motivo da transferência..." disabled={estadoTransferencia === 'enviando'} /><p className="text-xs text-[#5f6b80]">{motivoTransferencia.length}/500 caracteres</p>{estadoTransferencia === 'erro' && <p role="alert" className="text-sm text-[#b42318]">Não foi possível realizar a transferência. Verifique o motivo e tente novamente.</p>}<div className="flex flex-wrap gap-2"><Button onClick={() => void handleTransferir()} disabled={estadoTransferencia === 'enviando' || !motivoTransferencia.trim()}>{estadoTransferencia === 'enviando' ? 'Transferindo...' : 'Confirmar transferência'}</Button><Button variant="outline" disabled={estadoTransferencia === 'enviando'} onClick={() => { setMostrarTransferencia(false); setEstadoTransferencia('ocioso') }}>Cancelar</Button></div></div>}</div>}
                 {estado === 'pronto' && estadoTransferencia === 'sucesso' && <div role="status" className="rounded-xl border border-[#b6dfcd] bg-[#edf8f3] p-4 text-sm text-[#256b55]"><p className="font-semibold">Transferência solicitada com sucesso!</p><p className="mt-1">Sua conversa foi encaminhada para a fila de atendimento humano. Aguarde o atendimento.</p></div>}
