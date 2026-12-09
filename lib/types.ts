@@ -27,6 +27,23 @@ export interface Conversa {
   ultimaInteracaoEm: string
 }
 
+export type DesfechoOperacional =
+  | 'RESOLVIDO_ASSISTENTE'
+  | 'RESOLVIDO_ATENDENTE'
+  | 'NAO_RESOLVIDO'
+
+export type StatusPesquisaSatisfacao = 'PENDENTE' | 'RESPONDIDA'
+
+export interface CicloConversa {
+  conversaId: number
+  desfechoOperacional: DesfechoOperacional | null
+  encerradaEm: string | null
+  statusPesquisaSatisfacao: StatusPesquisaSatisfacao | null
+  pesquisaDisparadaEm: string | null
+  notaSatisfacao: number | null
+  comentarioSatisfacao: string | null
+}
+
 export interface Mensagem {
   id: number
   remetente: Remetente

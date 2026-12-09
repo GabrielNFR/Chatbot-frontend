@@ -1,4 +1,4 @@
-import type { Conversa, Pagina } from '@/lib/types'
+import type { CicloConversa, Conversa, Pagina } from '@/lib/types'
 import { agoraLocal, atraso, conversaMock, registrarTransferenciaMock } from '@/mocks/data'
 import { http, USAR_MOCK } from '@/services/http'
 
@@ -66,4 +66,59 @@ export async function assumirConversa(
     `/api/conversas/${conversaId}/assumir`,
     { atendenteId },
   )
+}
+
+export async function encerrarConversa(conversaId: number): Promise<CicloConversa> {
+  if (USAR_MOCK) {
+    await atraso(400)
+    return {
+      conversaId,
+      desfechoOperacional: 'RESOLVIDO_ASSISTENTE',
+      encerradaEm: agoraLocal(),
+      statusPesquisaSatisfacao: 'PENDENTE',
+      pesquisaDisparadaEm: agoraLocal(),
+      notaSatisfacao: null,
+      comentarioSatisfacao: null,
+    }
+  }
+  return http.post<CicloConversa>(`/api/conversas/${conversaId}/encerrar`, {})
+}
+
+export async function consultarCicloConversa(conversaId: number): Promise<CicloConversa> {
+  if (USAR_MOCK) {
+    await atraso(250)
+    return {
+      conversaId,
+      desfechoOperacional: 'NAO_RESOLVIDO',
+      encerradaEm: agoraLocal(),
+      statusPesquisaSatisfacao: 'PENDENTE',
+      pesquisaDisparadaEm: agoraLocal(),
+      notaSatisfacao: null,
+      comentarioSatisfacao: null,
+    }
+  }
+  return http.get<CicloConversa>(`/api/conversas/${conversaId}/ciclo`)
+}
+
+export async function registrarPesquisaSatisfacao(
+  conversaId: number,
+  nota: number,
+  comentario: string,
+): Promise<CicloConversa> {
+  if (USAR_MOCK) {
+    await atraso(350)
+    return {
+      conversaId,
+      desfechoOperacional: 'RESOLVIDO_ASSISTENTE',
+      encerradaEm: agoraLocal(),
+      statusPesquisaSatisfacao: 'RESPONDIDA',
+      pesquisaDisparadaEm: agoraLocal(),
+      notaSatisfacao: nota,
+      comentarioSatisfacao: comentario.trim() || null,
+    }
+  }
+  return http.post<CicloConversa>(`/api/conversas/${conversaId}/pesquisa-satisfacao`, {
+    nota,
+    comentario,
+  })
 }
