@@ -86,8 +86,8 @@ Abre em <http://localhost:3000>.
 
 ## Dados e integração com a API
 
-**Hoje a tela não fala com o backend.** Todo acesso a dados passa por `services/` e, enquanto
-`USAR_MOCK` for verdadeiro, devolve o conteúdo de `mocks/data.ts`:
+**Todo acesso a dados passa por `services/`.** Enquanto `USAR_MOCK` for verdadeiro (padrão em
+desenvolvimento), as funções devolvem o conteúdo de `mocks/data.ts`:
 
 ```ts
 // services/http.ts
@@ -118,11 +118,12 @@ importam apenas de `@/services/*`, nunca dos mocks. Regra prática: **se aparece
 | Rota | Corpo | Retorno | Status |
 |---|---|---|---|
 | `GET /api/conversas` | — | `Pagina<Conversa>` | ✅ existe |
-| `GET /api/conversas/{id}/mensagens` | — | `Mensagem[]` crescente | ⏳ a implementar |
-| `POST /api/conversas/{id}/mensagens` | `{ "conteudo": "..." }` | `201` + `Mensagem` | ⏳ a implementar |
-| `POST /api/conversas` | `{ "clienteId": 1, "canal": "WEB" }` | `201` + `Conversa` | ⏳ a implementar |
-| `GET /api/acolhimento` | — | `Acolhimento` | ⏳ proposto (US 01) |
-| `POST /api/identificacao` | `{ "tipo": "CPF", "valor": "..." }` | `200` + `ClienteIdentificado` | ⏳ proposto (US 01) |
+| `GET /api/conversas/{id}/mensagens` | — | `Pagina<Mensagem>` crescente | ✅ existe |
+| `POST /api/conversas/{id}/mensagens` | `{ "conteudo": "..." }` | `201` + `Mensagem` | ✅ existe |
+| `POST /api/conversas/{id}/solicitacoes` | `{ "descricao": "..." }` | `201` + `SolicitacaoRegistrada` | ✅ existe (US 06) |
+| `POST /api/conversas` | `{ "clienteId": 1, "canal": "WEB" }` | `201` + `Conversa` | ✅ existe |
+| `GET /api/acolhimento` | — | `Acolhimento` | ✅ existe (US 01) |
+| `POST /api/identificacao` | `{ "tipo": "CPF", "valor": "..." }` | `200` + `ClienteIdentificado` | ✅ existe (US 01) |
 
 O `POST` de mensagem **não recebe remetente**: o backend grava como `CLIENTE`, e quem grava
 `CHATBOT` é a lógica do assistente. Isso impede a tela de forjar o remetente.
@@ -132,13 +133,11 @@ cliente da conversa e gera o protocolo, então a tela envia apenas a `descricao`
 
 #### US 01 — acolhimento e identificação
 
-As duas rotas acima são uma **proposta de contrato**, não uma implementação existente. Enquanto o
-backend não as expõe:
-
-- `obterAcolhimento()` e `identificarUsuaria()` devolvem dados de `mocks/data.ts`;
-- com `VITE_USAR_MOCK=false`, ambos **lançam erro explícito** (não fingem sucesso);
-- `App.tsx` monta a tela da US 01 apenas com mocks ligados; no build de produção ele mantém a tela
-  da US 06, para o app não ficar inutilizável.
+As duas rotas existem no backend desde a US 01. Com `USAR_MOCK` ligado, `obterAcolhimento()` e
+`identificarUsuaria()` devolvem `mocks/data.ts`; com `VITE_USAR_MOCK=false`, chamam a API de verdade.
+O backend responde `404` para cadastro inexistente e `400` para formato recusado, e o serviço traduz
+esses status em `ErroIdentificacao` (`NAO_ENCONTRADO` / `FORMATO`); qualquer outra falha vira
+`INDISPONIVEL`. `App.tsx` sempre abre a tela da US 01 antes do chat.
 
 O `Acolhimento` traz a saudação já renderizada pela persona (nome, papel e tom vêm do serviço, não
 do componente), a lista de identificadores aceitos e a flag `requerIdentificacao` — que permite
@@ -279,14 +278,10 @@ outro host; nesse caso a origem exata (`esquema://host:porta`) precisa estar lib
 
 ## O que ainda não existe
 
-- Rotas reais de acolhimento/identificação da US 01 (`GET /api/acolhimento` e
-  `POST /api/identificacao`) — hoje só mock
-- Criação/recuperação da conversa após a identificação (o `POST /api/conversas` ainda não existe)
 - Slot filling guiado da US 06 (as perguntas obrigatórias, uma por vez) e o passo de revisão com
   validação explícita da usuária
 - Stepper de 4 etapas; `Sheet` de resumo no mobile; `RadioGroup` e `Toast`
 - Header `X-Trace-Id` por conversa (observabilidade)
-- Integração real da US 06 com a API (hoje tudo é mock)
 - Testes automatizados
 - Aplicação dos tokens de tema do `contexto-front.md` (primária `#2563EB`): `Home.tsx` e
   `Acolhimento.tsx` ainda usam cores em hex, como `#253a83`

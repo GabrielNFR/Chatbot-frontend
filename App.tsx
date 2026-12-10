@@ -3,7 +3,6 @@ import Acolhimento from './Acolhimento'
 import Home from './Home'
 import Atendente from './Atendente'
 import type { ClienteIdentificado } from '@/lib/types'
-import { usarMock } from '@/services/app'
 
 export default function App() {
   const [iniciado, setIniciado] = useState(false)
@@ -25,7 +24,7 @@ export default function App() {
     )
   }
 
-  if (usarMock && !iniciado) {
+  if (!iniciado) {
     return (
       <Acolhimento
         onProsseguir={(identificado) => {
