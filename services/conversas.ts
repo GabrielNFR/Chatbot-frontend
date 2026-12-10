@@ -1,4 +1,4 @@
-import type { CicloConversa, Conversa, Pagina } from '@/lib/types'
+import type { CicloConversa, ContextoAtendimento, Conversa, Pagina } from '@/lib/types'
 import { agoraLocal, atraso, conversaMock, registrarTransferenciaMock } from '@/mocks/data'
 import { http, USAR_MOCK } from '@/services/http'
 
@@ -55,6 +55,15 @@ export async function transferirConversa(
 /** GET /api/conversas/fila */
 export async function listarFila(): Promise<Conversa[]> {
   return http.get<Conversa[]>('/api/conversas/fila')
+}
+
+/**
+ * `GET /api/conversas/{id}/contexto` — ficha consolidada do cliente e síntese
+ * do histórico, para o atendente assumir a conversa já contextualizado (US 08).
+ * A transcrição completa continua vindo de `listarMensagens()`.
+ */
+export async function obterContextoAtendimento(conversaId: number): Promise<ContextoAtendimento> {
+  return http.get<ContextoAtendimento>(`/api/conversas/${conversaId}/contexto`)
 }
 
 /** POST /api/conversas/{id}/assumir */

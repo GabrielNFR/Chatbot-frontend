@@ -124,6 +124,7 @@ importam apenas de `@/services/*`, nunca dos mocks. Regra prática: **se aparece
 | `POST /api/conversas` | `{ "clienteId": 1, "canal": "WEB" }` | `201` + `Conversa` | ✅ existe |
 | `GET /api/acolhimento` | — | `Acolhimento` | ✅ existe (US 01) |
 | `POST /api/identificacao` | `{ "tipo": "CPF", "valor": "..." }` | `200` + `ClienteIdentificado` | ✅ existe (US 01) |
+| `GET /api/conversas/{id}/contexto` | — | `ContextoAtendimento` | ✅ existe (US 08) |
 
 O `POST` de mensagem **não recebe remetente**: o backend grava como `CLIENTE`, e quem grava
 `CHATBOT` é a lógica do assistente. Isso impede a tela de forjar o remetente.
@@ -275,6 +276,14 @@ outro host; nesse caso a origem exata (`esquema://host:porta`) precisa estar lib
   mensagem do bot (com o protocolo)
 - `Enter` envia; `Shift+Enter` quebra linha
 - `aria-live` no histórico do chat e `role="alert"` nos erros
+
+### US 08 — Painel do atendente
+
+- Fila de conversas aguardando atendimento humano, com assumir e responder
+- Ao assumir, busca `GET /api/conversas/{id}/contexto` e exibe a **ficha do cliente** (CPF
+  mascarado, e-mail, telefone, desde quando é cliente, totais de conversas e solicitações), o
+  **motivo da transferência** e o trecho da **última mensagem da cliente**
+- Falha ao carregar a ficha não impede o atendimento: a transcrição já carregada continua utilizável
 
 ## O que ainda não existe
 

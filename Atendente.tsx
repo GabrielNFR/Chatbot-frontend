@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react'
-import type { Conversa, Mensagem } from '@/lib/types'
-import { assumirConversa, listarFila } from '@/services/conversas'
+import type { ContextoAtendimento, Conversa, Mensagem } from '@/lib/types'
+import { assumirConversa, listarFila, obterContextoAtendimento } from '@/services/conversas'
 import {
   enviarMensagemAtendente,
   listarMensagens,
@@ -19,6 +19,7 @@ export default function Atendente() {
 
   const [mensagens, setMensagens] = useState<Mensagem[]>([])
   const [textoMensagem, setTextoMensagem] = useState('')
+  const [contexto, setContexto] = useState<ContextoAtendimento | null>(null)
 
   useEffect(() => {
     async function carregarFila() {
@@ -38,6 +39,7 @@ export default function Atendente() {
   async function handleAssumir(conversaId: number) {
     try {
       setErro(null)
+      setContexto(null)
 
       const conversa = await assumirConversa(
         conversaId,
@@ -48,6 +50,14 @@ export default function Atendente() {
 
       const pagina = await listarMensagens(conversaId)
       setMensagens(pagina.conteudo)
+
+      // US 08: ficha consolidada e síntese. Se falhar, o atendimento segue —
+      // a transcrição, que é o essencial, já foi carregada acima.
+      try {
+        setContexto(await obterContextoAtendimento(conversaId))
+      } catch {
+        setContexto(null)
+      }
 
       setFila((atual) =>
         atual.filter((item) => item.id !== conversaId),
@@ -155,6 +165,83 @@ export default function Atendente() {
                   Conversa #{conversaSelecionada.id}
                 </p>
               </div>
+
+              {contexto && (
+                <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Ficha do cliente
+                  </p>
+
+                  <p className="mt-1 font-medium text-gray-800">{contexto.cliente.nome}</p>
+
+                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-gray-700">
+                    <div>
+                      <dt className="text-xs text-gray-500">CPF</dt>
+                      <dd>{contexto.cliente.cpfMascarado}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-gray-500">E-mail</dt>
+                      <dd className="truncate">{contexto.cliente.email}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-gray-500">Telefone</dt>
+                      <dd>{contexto.cliente.telefone ?? '—'}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-gray-500">Cliente desde</dt>
+                      <dd>{new Date(contexto.cliente.clienteDesde).toLocaleDateString('pt-BR')}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-gray-500">Conversas</dt>
+                      <dd>
+                        {contexto.cliente.totalConversas}
+                        {contexto.cliente.conversasAnteriores > 0 &&
+                          ` (${contexto.cliente.conversasAnteriores} anterior(es))`}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-gray-500">Solicitações</dt>
+                      <dd>
+                        {contexto.cliente.totalSolicitacoes}
+                        {contexto.cliente.solicitacoesPendentes > 0 &&
+                          ` (${contexto.cliente.solicitacoesPendentes} pendente(s))`}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {contexto.motivoTransferencia && (
+                    <p className="mt-3 text-sm text-gray-700">
+                      <span className="font-medium">Motivo da transferência:</span>{' '}
+                      {contexto.motivoTransferencia}
+                    </p>
+                  )}
+
+                  {contexto.sintese.ultimaMensagemDaCliente && (
+                    <p className="mt-2 text-sm text-gray-700">
+                      <span className="font-medium">Última mensagem da cliente:</span>{' '}
+                      {contexto.sintese.ultimaMensagemDaCliente}
+                    </p>
+                  )}
+
+                  {contexto.cliente.ultimasSolicitacoes.length > 0 && (
+                    <div className="mt-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        Últimas solicitações
+                      </p>
+                      <ul className="mt-1 space-y-1 text-sm text-gray-700">
+                        {contexto.cliente.ultimasSolicitacoes.map((solicitacao) => (
+                          <li key={solicitacao.id}>
+                            <span className="font-mono">{solicitacao.protocolo}</span>
+                            {' — '}
+                            {solicitacao.descricao}{' '}
+                            <span className="text-gray-500">({solicitacao.status})</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="mt-4 flex-1 space-y-3 overflow-y-auto">
                 {mensagens.map((mensagem) => (

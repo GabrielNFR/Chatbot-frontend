@@ -124,3 +124,54 @@ export interface ResumoSolicitacao {
   prioridade: string
   estimativaRetorno: string
 }
+
+/** Item do histórico do cliente no painel do atendente (US 08). */
+export interface ConversaHistorico {
+  id: number
+  canal: string
+  status: StatusConversa
+  iniciadaEm: string
+  encerradaEm: string | null
+  ultimaInteracaoEm: string
+}
+
+/** Solicitação do cliente no painel do atendente (US 08). */
+export interface SolicitacaoHistorico {
+  id: number
+  protocolo: string
+  descricao: string
+  status: StatusSolicitacao
+  abertoEm: string
+  prazoPrevisto: string | null
+}
+
+/** Ficha consolidada que o atendente recebe ao assumir a conversa (US 08). */
+export interface FichaCliente {
+  id: number
+  nome: string
+  cpfMascarado: string
+  email: string
+  telefone: string | null
+  clienteDesde: string
+  totalConversas: number
+  conversasAnteriores: number
+  totalSolicitacoes: number
+  solicitacoesPendentes: number
+  ultimasConversas: ConversaHistorico[]
+  ultimasSolicitacoes: SolicitacaoHistorico[]
+}
+
+export interface SinteseConversa {
+  totalMensagens: number
+  primeiraMensagemEm: string | null
+  ultimaMensagemEm: string | null
+  ultimaMensagemDaCliente: string | null
+}
+
+/** Resposta de `GET /api/conversas/{id}/contexto`. */
+export interface ContextoAtendimento {
+  conversa: Conversa
+  motivoTransferencia: string | null
+  sintese: SinteseConversa
+  cliente: FichaCliente
+}
