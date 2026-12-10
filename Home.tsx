@@ -214,11 +214,27 @@ export default function Home({ cliente }: { cliente?: ClienteIdentificado | null
     }
   }
 
+  /**
+   * US 06: o que vai como `descricao` é o relato real da cliente no chat.
+   * Sem nenhuma mensagem dela, cai no resumo que a tela já exibe.
+   */
+  function descricaoDaSolicitacao() {
+    const ultimaDaCliente = [...mensagens].reverse().find((item) => item.remetente === 'CLIENTE')
+    return ultimaDaCliente?.conteudo.trim() || `${resumo.tipo} · ${resumo.areaResponsavel}`
+  }
+
   async function handleRegistrar() {
+    if (conversaId === null) {
+      setRegistro('erro')
+      return
+    }
+
     setRegistro('enviando')
     try {
-      setSolicitacao(await criarSolicitacao())
+      setSolicitacao(await criarSolicitacao(conversaId, descricaoDaSolicitacao()))
       setRegistro('sucesso')
+      // O backend grava a confirmação como mensagem do bot: relê para exibi-la.
+      await sincronizarRespostas(conversaId)
     } catch {
       setRegistro('erro')
     }

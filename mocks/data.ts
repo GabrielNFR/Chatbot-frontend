@@ -94,7 +94,11 @@ export const resumoMock: ResumoSolicitacao = {
 }
 
 export const solicitacaoMock: SolicitacaoRegistrada = {
+  id: 1,
   protocolo: '2026-10482',
+  status: 'ABERTA',
+  abertoEm: agoraLocal(),
+  prazoPrevisto: agoraLocal(),
   estimativaRetorno: 'até 2 dias úteis',
 }
 

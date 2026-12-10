@@ -127,8 +127,8 @@ importam apenas de `@/services/*`, nunca dos mocks. Regra prática: **se aparece
 O `POST` de mensagem **não recebe remetente**: o backend grava como `CLIENTE`, e quem grava
 `CHATBOT` é a lógica do assistente. Isso impede a tela de forjar o remetente.
 
-Para a US 06, `POST /api/requests` continua reservado — o tipo `SolicitacaoRegistrada` e o serviço
-`criarSolicitacao()` já existem, apontando para o mock.
+Para a US 06, `criarSolicitacao()` chama `POST /api/conversas/{id}/solicitacoes`: o backend deriva o
+cliente da conversa e gera o protocolo, então a tela envia apenas a `descricao` coletada no chat.
 
 #### US 01 — acolhimento e identificação
 
@@ -188,8 +188,8 @@ servidor com `TZ=America/Sao_Paulo`.
 `/actuator/info` só aparece com o perfil `prod` ativo (que expõe `health,info`). No perfil padrão,
 só `health` é exposto.
 
-`criarSolicitacao()` **lança erro de propósito** quando `USAR_MOCK` é `false`, em vez de fingir
-sucesso — o `POST /api/requests` não existe no backend.
+`criarSolicitacao()` valida a descrição no cliente antes de chamar a API (1 a 1000 caracteres) e
+propaga `ErroHttp` quando o backend recusa — por exemplo `409` para conversa já encerrada.
 
 ### URL da API
 
@@ -269,6 +269,11 @@ outro host; nesse caso a origem exata (`esquema://host:porta`) precisa estar lib
   texto digitado) e sucesso (protocolo + estimativa de retorno)
 - Fluxo de registro explícito (`ocioso → enviando → sucesso | erro`) — o registro nunca acontece
   sozinho
+- **Integrado à API**: `POST /api/conversas/{id}/solicitacoes` devolve o protocolo gerado no backend
+  e a estimativa de retorno. A `descricao` enviada é o último relato da cliente no chat — sem ele,
+  cai no tipo do resumo
+- Depois do sucesso, o histórico é relido para exibir a confirmação que o backend gravou como
+  mensagem do bot (com o protocolo)
 - `Enter` envia; `Shift+Enter` quebra linha
 - `aria-live` no histórico do chat e `role="alert"` nos erros
 

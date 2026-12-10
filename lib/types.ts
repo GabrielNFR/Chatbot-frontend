@@ -96,8 +96,20 @@ export interface ClienteIdentificado {
   }
 }
 
+export type StatusSolicitacao = 'ABERTA' | 'EM_ANALISE' | 'EM_ANDAMENTO' | 'RESOLVIDA' | 'CANCELADA'
+
+/**
+ * Resposta de `POST /api/conversas/{id}/solicitacoes` (US 06).
+ *
+ * O cliente é derivado da conversa no backend e o protocolo é gerado lá — a
+ * tela só envia a descrição coletada pelo assistente.
+ */
 export interface SolicitacaoRegistrada {
+  id: number
   protocolo: string
+  status: StatusSolicitacao
+  abertoEm: string
+  prazoPrevisto: string | null
   estimativaRetorno: string
 }
 
